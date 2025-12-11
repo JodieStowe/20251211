@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>交互式内容管理网页</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: #f5f7fa;
+            color: #333;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%);
+            color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+        
+        .logo i {
+            font-size: 2.2rem;
+        }
+        
+        .admin-controls {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .login-btn, .logout-btn {
+            background-color: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .login-btn:hover, .logout-btn:hover {
+            background-color: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .admin-status {
+            background-color: rgba(255, 255, 255, 0.15);
+            padding: 8px 16px;
+            border-radius: 50px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.9rem;
+        }
+        
+        .admin-status i {
+            color: #4cd964;
+        }
+        
+        .login-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .login-form {
+            background-color: white;
+            padding: 2.5rem;
+            border-radius: 16px;
+            width: 90%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            animation: fadeIn 0.4s ease-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .login-form h2 {
+            color: #333;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            font-size: 1.8rem;
+        }
+        
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #6a11cb;
+        }
+        
+        .submit-btn {
+            background: linear-gradient(to right, #6a11cb, #2575fc);
+            color: white;
+            border: none;
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+        
+        .submit-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-2px);
+        }
+        
+        .close-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: none;
+            border: none;
+            font-size: 1.8rem;
+            color: white;
+            cursor: pointer;
+        }
+        
+        .content-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 25px;
+            margin-bottom: 3rem;
+        }
+        
+        .content-card {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1.8rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .content-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        }
+        
+        .content-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1.2rem;
+        }
+        
+        .content-title {
+            font-size: 1.4rem;
+            color: #2d3436;
+            font-weight: 700;
+            flex: 1;
+        }
+        
+        .content-controls {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .copy-btn, .edit-btn {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+        
+        .copy-btn {
+            background-color: #f1f8ff;
+            color: #2575fc;
+            border: 1px solid #d0e2ff;
+        }
+        
+        .copy-btn:hover {
+            background-color: #e1f0ff;
+        }
+        
+        .edit-btn {
+            background-color: #fff0e6;
+            color: #ff6b35;
+            border: 1px solid #ffd6c2;
+            display: none;
+        }
+        
+        .edit-btn:hover {
+            background-color: #ffe6d5;
+        }
+        
+        .admin-mode .edit-btn {
+            display: flex;
+        }
+        
+        .content-body {
+            color: #555;
+            line-height: 1.7;
+            font-size: 1.05rem;
+            min-height: 120px;
+            padding: 10px 0;
+        }
+        
+        .content-body.editable {
+            border: 1px dashed #ccc;
+            padding: 15px;
+            border-radius: 8px;
+            outline: none;
+        }
+        
+        .content-body.editable:focus {
+            border-color: #6a11cb;
+        }
+        
+        .content-footer {
+            margin-top: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid #eee;
+            color: #888;
+            font-size: 0.9rem;
+            display: flex;
+            justify-content: space-between;
+        }
+        
+        .instructions {
+            background-color: white;
+            border-radius: 12px;
+            padding: 1.8rem;
+            margin-top: 2rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+        
+        .instructions h3 {
+            color: #2d3436;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .instructions ul {
+            padding-left: 1.5rem;
+            color: #555;
+        }
+        
+        .instructions li {
+            margin-bottom: 0.7rem;
+        }
+        
+        .copy-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4cd964;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(76, 217, 100, 0.3);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            z-index: 100;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+        
+        .copy-notification.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: #777;
+            border-top: 1px solid #eee;
+            margin-top: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+            }
+            
+            .content-container {
+                grid-template-columns: 1fr;
+            }
+            
+            .content-header {
+                flex-direction: column;
+                gap: 15px;
+            }
+            
+            .content-controls {
+                align-self: flex-end;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-code"></i>
+                <span>交互式内容管理</span>
+            </div>
+            <div class="admin-controls">
+                <div class="admin-status" id="adminStatus">
+                    <i class="fas fa-user"></i>
+                    <span>访客模式</span>
+                </div>
+                <button class="login-btn" id="loginBtn">
+                    <i class="fas fa-sign-in-alt"></i>
+                    管理员登录
+                </button>
+                <button class="logout-btn" id="logoutBtn" style="display: none;">
+                    <i class="fas fa-sign-out-alt"></i>
+                    退出登录
+                </button>
+            </div>
+        </header>
+        
+        <div class="login-modal" id="loginModal">
+            <button class="close-btn" id="closeLoginBtn">&times;</button>
+            <div class="login-form">
+                <h2><i class="fas fa-lock"></i> 管理员登录</h2>
+                <div class="form-group">
+                    <label for="username">管理员账号</label>
+                    <input type="text" id="username" placeholder="请输入管理员账号">
+                </div>
+                <div class="form-group">
+                    <label for="password">管理员密码</label>
+                    <input type="password" id="password" placeholder="请输入管理员密码">
+                </div>
+                <div class="form-group">
+                    <p style="color: #777; font-size: 0.9rem; margin-top: 10px;">
+                        <i class="fas fa-info-circle"></i> 默认账号：admin，密码：admin123
+                    </p>
+                </div>
+                <button class="submit-btn" id="submitLogin">登录</button>
+            </div>
+        </div>
+        
+        <div class="content-container" id="contentContainer">
+            <!-- 内容模块会通过JS动态生成 -->
+        </div>
+        
+        <div class="instructions">
+            <h3><i class="fas fa-info-circle"></i> 使用说明</h3>
+            <ul>
+                <li><strong>访客模式：</strong>可以浏览所有内容，点击复制按钮可以复制对应模块的内容</li>
+                <li><strong>管理员模式：</strong>登录后可以编辑所有内容模块，编辑后会自动保存</li>
+                <li><strong>管理员账号：</strong>admin / admin123</li>
+                <li><strong>复制功能：</strong>每个模块都有独立的复制按钮，点击后内容会保存到剪贴板</li>
+                <li><strong>数据保存：</strong>所有内容会保存在您的浏览器本地，清除浏览器数据会重置内容</li>
+            </ul>
+        </div>
+        
+        <div class="copy-notification" id="copyNotification">
+            <i class="fas fa-check-circle"></i>
+            <span>内容已复制到剪贴板！</span>
+        </div>
+    </div>
+    
+    <footer>
+        <p>© 2023 交互式内容管理网页 | 设计：前端开发</p>
+    </footer>
+
+    <script>
+        // 初始内容数据
+        let contentData = [
+            {
+                id: 1,
+                title: "网页开发简介",
+                body: "网页开发涉及使用HTML、CSS和JavaScript等技术创建网站。HTML提供结构，CSS负责样式，而JavaScript则添加交互功能。响应式设计确保网站在不同设备上都能正常显示。",
+                lastEdited: "2023-10-15"
+            },
+            {
+                id: 2,
+                title: "JavaScript的重要性",
+                body: "JavaScript是一种高级编程语言，用于使网页具有交互性。它是Web开发的三大核心技术之一，可以与HTML和CSS配合使用，创建动态更新的内容、控制多媒体、制作动画等。",
+                lastEdited: "2023-10-10"
+            },
+            {
+                id: 3,
+                title: "响应式设计原则",
+                body: "响应式网页设计是一种使网站能够适应不同屏幕尺寸和设备的方法。它使用灵活的网格布局、弹性图片和媒体查询来创建在各种设备上都能提供良好用户体验的网站。",
+                lastEdited: "2023-10-05"
+            },
+            {
+                id: 4,
+                title: "前端框架比较",
+                body: "React、Vue和Angular是当前最流行的前端框架。React由Facebook开发，使用虚拟DOM提高性能；Vue易于学习和集成；Angular是一个完整的框架，适合大型应用。选择取决于项目需求。",
+                lastEdited: "2023-09-28"
+            },
+            {
+                id: 5,
+                title: "CSS Flexbox布局",
+                body: "Flexbox是一种CSS布局模型，可以更轻松地设计灵活的响应式布局结构，而无需使用浮动或定位。它使容器能够改变其项目的宽度、高度和顺序，以最佳方式填充可用空间。",
+                lastEdited: "2023-09-20"
+            },
+            {
+                id: 6,
+                title: "Web性能优化",
+                body: "网站性能优化包括减少文件大小、最小化HTTP请求、使用浏览器缓存、优化图片和代码等策略。快速加载的网站能提供更好的用户体验，并在搜索引擎排名中获得优势。",
+                lastEdited: "2023-09-15"
+            }
+        ];
+
+        // DOM元素
+        const loginBtn = document.getElementById('loginBtn');
+        const logoutBtn = document.getElementById('logoutBtn');
+        const loginModal = document.getElementById('loginModal');
+        const closeLoginBtn = document.getElementById('closeLoginBtn');
+        const submitLogin = document.getElementById('submitLogin');
+        const adminStatus = document.getElementById('adminStatus');
+        const contentContainer = document.getElementById('contentContainer');
+        const copyNotification = document.getElementById('copyNotification');
+        
+        // 默认管理员凭据
+        const ADMIN_CREDENTIALS = {
+            username: 'admin',
+            password: 'admin123'
+        };
+        
+        // 检查本地存储中是否有登录状态和保存的内容
+        let isAdmin = localStorage.getItem('isAdmin') === 'true';
+        const savedContent = localStorage.getItem('contentData');
+        
+        if (savedContent) {
+            contentData = JSON.parse(savedContent);
+        }
+        
+        // 初始化页面
+        function initPage() {
+            updateAdminStatus();
+            renderContent();
+        }
+        
+        // 更新管理员状态显示
+        function updateAdminStatus() {
+            if (isAdmin) {
+                adminStatus.innerHTML = '<i class="fas fa-user-shield"></i><span>管理员模式</span>';
+                loginBtn.style.display = 'none';
+                logoutBtn.style.display = 'block';
+                document.body.classList.add('admin-mode');
+            } else {
+                adminStatus.innerHTML = '<i class="fas fa-user"></i><span>访客模式</span>';
+                loginBtn.style.display = 'block';
+                logoutBtn.style.display = 'none';
+                document.body.classList.remove('admin-mode');
+            }
+        }
+        
+        // 渲染内容模块
+        function renderContent() {
+            contentContainer.innerHTML = '';
+            
+            contentData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'content-card';
+                card.innerHTML = `
+                    <div class="content-header">
+                        <h3 class="content-title" contenteditable="${isAdmin}" data-id="${item.id}" data-field="title">${item.title}</h3>
+                        <div class="content-controls">
+                            <button class="copy-btn" data-id="${item.id}">
+                                <i class="far fa-copy"></i>
+                                复制内容
+                            </button>
+                            <button class="edit-btn" data-id="${item.id}">
+                                <i class="far fa-edit"></i>
+                                编辑内容
+                            </button>
+                        </div>
+                    </div>
+                    <div class="content-body" contenteditable="${isAdmin}" data-id="${item.id}" data-field="body">${item.body}</div>
+                    <div class="content-footer">
+                        <span>模块ID: ${item.id}</span>
+                        <span>最后编辑: ${item.lastEdited}</span>
+                    </div>
+                `;
+                
+                contentContainer.appendChild(card);
+            });
+            
+            // 添加事件监听器
+            addEventListeners();
+        }
+        
+        // 添加事件监听器
+        function addEventListeners() {
+            // 复制按钮
+            document.querySelectorAll('.copy-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    const item = contentData.find(item => item.id === id);
+                    copyToClipboard(item.body);
+                    showCopyNotification();
+                });
+            });
+            
+            // 编辑按钮（只在管理员模式下显示）
+            document.querySelectorAll('.edit-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    const card = this.closest('.content-card');
+                    const bodyElement = card.querySelector('.content-body');
+                    
+                    // 切换编辑模式
+                    bodyElement.focus();
+                    
+                    // 如果是移动设备，可能需要滚动到可视区域
+                    if (window.innerWidth < 768) {
+                        bodyElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                });
+            });
+            
+            // 可编辑内容的输入事件（管理员模式）
+            document.querySelectorAll('[contenteditable="true"]').forEach(element => {
+                element.addEventListener('input', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    const field = this.getAttribute('data-field');
+                    const value = this.textContent;
+                    
+                    updateContent(id, field, value);
+                });
+                
+                // 当失去焦点时更新最后编辑时间
+                element.addEventListener('blur', function() {
+                    const id = parseInt(this.getAttribute('data-id'));
+                    updateLastEdited(id);
+                });
+            });
+        }
+        
+        // 更新内容
+        function updateContent(id, field, value) {
+            const itemIndex = contentData.findIndex(item => item.id === id);
+            if (itemIndex !== -1) {
+                contentData[itemIndex][field] = value;
+                
+                // 保存到本地存储
+                localStorage.setItem('contentData', JSON.stringify(contentData));
+            }
+        }
+        
+        // 更新最后编辑时间
+        function updateLastEdited(id) {
+            const itemIndex = contentData.findIndex(item => item.id === id);
+            if (itemIndex !== -1) {
+                const now = new Date();
+                const formattedDate = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                
+                contentData[itemIndex].lastEdited = formattedDate;
+                
+                // 保存到本地存储
+                localStorage.setItem('contentData', JSON.stringify(contentData));
+                
+                // 重新渲染内容以更新日期
+                renderContent();
+            }
+        }
+        
+        // 复制到剪贴板
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                console.log('内容已复制到剪贴板');
+            }).catch(err => {
+                // 如果剪贴板API不可用，使用备用方法
+                console.error('剪贴板API错误:', err);
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                document.body.appendChild(textArea);
+                textArea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textArea);
+            });
+        }
+        
+        // 显示复制通知
+        function showCopyNotification() {
+            copyNotification.classList.add('show');
+            setTimeout(() => {
+                copyNotification.classList.remove('show');
+            }, 2000);
+        }
+        
+        // 登录功能
+        loginBtn.addEventListener('click', () => {
+            loginModal.style.display = 'flex';
+        });
+        
+        closeLoginBtn.addEventListener('click', () => {
+            loginModal.style.display = 'none';
+        });
+        
+        submitLogin.addEventListener('click', () => {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (username === ADMIN_CREDENTIALS.username && password === ADMIN_CREDENTIALS.password) {
+                isAdmin = true;
+                localStorage.setItem('isAdmin', 'true');
+                updateAdminStatus();
+                renderContent();
+                loginModal.style.display = 'none';
+                
+                // 清空输入字段
+                document.getElementById('username').value = '';
+                document.getElementById('password').value = '';
+                
+                // 显示登录成功消息
+                adminStatus.innerHTML = '<i class="fas fa-user-shield"></i><span>登录成功！管理员模式已启用</span>';
+                setTimeout(updateAdminStatus, 2000);
+            } else {
+                alert('账号或密码错误！请使用默认账号：admin，密码：admin123');
+            }
+        });
+        
+        // 退出登录
+        logoutBtn.addEventListener('click', () => {
+            isAdmin = false;
+            localStorage.setItem('isAdmin', 'false');
+            updateAdminStatus();
+            renderContent();
+            
+            // 显示退出成功消息
+            adminStatus.innerHTML = '<i class="fas fa-user"></i><span>已退出管理员模式</span>';
+            setTimeout(updateAdminStatus, 2000);
+        });
+        
+        // 点击模态框外部关闭
+        window.addEventListener('click', (e) => {
+            if (e.target === loginModal) {
+                loginModal.style.display = 'none';
+            }
+        });
+        
+        // 初始化页面
+        initPage();
+        
+        // 添加键盘快捷键
+        document.addEventListener('keydown', (e) => {
+            // Ctrl+L 打开登录窗口（管理员模式关闭时）
+            if (e.ctrlKey && e.key === 'l' && !isAdmin) {
+                e.preventDefault();
+                loginModal.style.display = 'flex';
+            }
+            
+            // Ctrl+Q 退出管理员模式
+            if (e.ctrlKey && e.key === 'q' && isAdmin) {
+                e.preventDefault();
+                logoutBtn.click();
+            }
+            
+            // Esc 关闭登录窗口
+            if (e.key === 'Escape') {
+                loginModal.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html>
